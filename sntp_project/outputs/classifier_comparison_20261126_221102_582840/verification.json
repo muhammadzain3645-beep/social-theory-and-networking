@@ -1,0 +1,28 @@
+{
+  "seed": 42,
+  "train_messages": 10010,
+  "validation_messages": 2145,
+  "test_messages": 2145,
+  "source_run": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\proposed_full",
+  "reused_models": [
+    "CNN",
+    "Logistic Regression",
+    "Random Forest",
+    "SVM"
+  ],
+  "newly_evaluated": "Fixed 3-neighbor KNN, fitted on training only",
+  "best_macro_f1_model": "CNN",
+  "best_macro_f1": 0.9971174933883764,
+  "knn_validation_macro_f1": 0.8170191345765414,
+  "previous_knn": "Previous proposed experiment selected k=5. Those predictions were excluded.",
+  "preprocessing": "Source review: LR/SVM scalers fit inside pipelines on train only; CNN/RF/KNN use supplied vectors directly.",
+  "selection": "Source review: validation macro-F1 selects LR/RF/SVM candidates and CNN epoch. Fixed k=3 is user-specified. Test data is scored after selection.",
+  "provenance_limit": "Classical fitted models were not serialized. Reused predictions verified against saved IDs/real labels/metrics and source selection records; CNN checkpoint verified directly.",
+  "source_hashes": {
+    "splits.csv": "4624512d2327e0ac1074b269c1f9b44fa98607345e00688cb107b97954fae4d8",
+    "predictions.csv": "ad2e69090fd2c9850ef558fc0e288cebd8a749db3e4de968de6b52ff8f5e18ca",
+    "classification_metrics.csv": "f9570c4a8a6d7ae0e6ab557068e7e05b6b21305f28e0862537bc73211563e087",
+    "model_selection.csv": "a44f956112d385ae46150d1c1d1084afb636809fb95a954a7ea8790442bf97ae",
+    "cnn.pt": "d9750e79d940b57c60e891d19b019cac36fa6bb7ee78d54d28c76cbc4187e077"
+  }
+}

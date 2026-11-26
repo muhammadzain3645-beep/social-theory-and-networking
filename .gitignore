@@ -1,0 +1,21 @@
+# Local Python environments and caches
+**/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated duplicate archives and working copies
+sntp_project/outputs/runs/
+sntp_project/outputs/review_inputs_*/
+sntp_project/outputs/tmp*/
+sntp_project/outputs/evaluation_20261126_213738_938929/
+
+# Local editor, operating-system and credential files
+.vscode/
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+Thumbs.db
+Desktop.ini

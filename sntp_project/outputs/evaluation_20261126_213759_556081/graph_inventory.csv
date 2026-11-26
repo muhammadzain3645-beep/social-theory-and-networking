@@ -1,0 +1,4 @@
+period,eligible_accounts,rumor_transactions,directed_edges,self_interactions_excluded,mst_root_users
+1,13819,65156,64993,0,13804
+2,13819,154323,153276,1,13819
+3,13819,267798,264359,5,13819

@@ -1,0 +1,5 @@
+baseline,metric,win,tie,loss
+MATLAB_MST,precision,0,0,18
+MATLAB_MST,recall,0,0,18
+equal_weight,precision,0,2,16
+equal_weight,recall,0,2,16

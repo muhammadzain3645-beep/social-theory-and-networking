@@ -1,0 +1,35 @@
+{
+  "beta": 0.1,
+  "gamma": 1,
+  "trials": 10,
+  "trial_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "initial_accounts": [
+    10,
+    50
+  ],
+  "methods": [
+    "MATLAB_MST",
+    "equal_weight",
+    "entropy"
+  ],
+  "periods": [
+    1,
+    2,
+    3
+  ],
+  "graph": "Same true-rumor directed frequency-weighted TargetID->SourceID graph for every method within a period.",
+  "mechanism": "One infectious step then recovery. Each edge of frequency w transmits with probability 1-(1-beta)^w. Each trial samples one live-edge graph shared by every method.",
+  "verification": "Previous full audit regenerated trials exactly; current review checks saved source hashes and exact trial outcomes.",
+  "original_SIR_reference": "Agreement is separate. Original simulator parameters were not supplied."
+}

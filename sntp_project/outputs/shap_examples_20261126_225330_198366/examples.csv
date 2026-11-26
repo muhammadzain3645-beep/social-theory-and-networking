@@ -1,0 +1,4 @@
+category,MessageID,true_label,predicted_label,rumor_probability,plot_path,shap_source,additivity_residual
+TP,5184,1,1,0.9999995231628418,TP_MessageID_5184.png,reused_verified_SHAP,0.0
+TN,13657,0,0,0.0005359759088605642,TN_MessageID_13657.png,reused_verified_SHAP,0.0
+FP,11725,0,1,0.5985801219940186,FP_MessageID_11725.png,reused_verified_SHAP,0.0

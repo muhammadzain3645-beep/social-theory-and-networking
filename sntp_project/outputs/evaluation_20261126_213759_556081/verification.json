@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "test_messages": 2145,
+  "training_background": 8,
+  "classifiers": 5,
+  "ranking_methods": 9,
+  "shap_additivity_checked": true,
+  "reach_duplicates_outdegree": true,
+  "python": "3.13.17",
+  "versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.16.3",
+    "torch": "2.15.0",
+    "scikit-learn": "1.7.2",
+    "shap": "0.54.1",
+    "networkx": "3.7",
+    "psutil": "7.2.2",
+    "pandas": "3.1.1"
+  }
+}

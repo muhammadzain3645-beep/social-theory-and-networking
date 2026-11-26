@@ -1,0 +1,19 @@
+model,candidate,parameters,validation_macro_f1
+Logistic Regression,0,"Pipeline(steps=[('standardscaler', StandardScaler()),
+                ('logisticregression',
+                 LogisticRegression(C=0.1, max_iter=2000, random_state=42))])",0.7442455242966752
+Logistic Regression,1,"Pipeline(steps=[('standardscaler', StandardScaler()),
+                ('logisticregression',
+                 LogisticRegression(C=1, max_iter=2000, random_state=42))])",0.7101449275362319
+Random Forest,0,"RandomForestClassifier(max_features=18, n_estimators=30, n_jobs=1,
+                       random_state=42)",0.625
+Random Forest,1,"RandomForestClassifier(max_features=18, min_samples_leaf=2, n_estimators=30,
+                       n_jobs=1, random_state=42)",0.6703296703296704
+SVM,0,"Pipeline(steps=[('standardscaler', StandardScaler()),
+                ('svc',
+                 SVC(C=0.1, cache_size=512, coef0=1, gamma=1, kernel='poly'))])",0.3684210526315789
+SVM,1,"Pipeline(steps=[('standardscaler', StandardScaler()),
+                ('svc',
+                 SVC(C=1, cache_size=512, coef0=1, gamma=1, kernel='poly'))])",0.3684210526315789
+KNN,0,"KNeighborsClassifier(n_jobs=2, n_neighbors=3)",0.7150997150997151
+KNN,1,KNeighborsClassifier(n_jobs=2),0.6678606317160534

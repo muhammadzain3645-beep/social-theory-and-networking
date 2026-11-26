@@ -1,0 +1,13 @@
+{
+  "completed": true,
+  "python": "3.13.17",
+  "original_saved_results_reused": true,
+  "newly_run": "Only missing phase-specific construction/ranking runtime and sampled peak RSS.",
+  "original_run": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\proposed_full",
+  "verified_input_snapshot": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\review_inputs_20261126_224210_063495",
+  "already_verified_run": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\evaluation_20261126_213759_556081",
+  "classifier_results": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\classifier_comparison_20261126_221102_582840",
+  "shap_results": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\shap_examples_20261126_221722_160541",
+  "missing_after_review": 0,
+  "blocked_items": 4
+}

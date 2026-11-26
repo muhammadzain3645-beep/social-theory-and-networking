@@ -1,0 +1,4 @@
+period,filtered_transactions,eligible_accounts,reference_users,same_true_rumor_filter,same_eligible_ID_set,duplicate_ranked_IDs,filtered_transaction_sha256,self_interactions,mst_root_accounts,graph_detail
+1,65156,13819,300,True,True,0,fcc4159ba8303d07c06e7fcd201f5970a4acde8d70754a347579244b30c008a3,0,13804,Directed equal/entropy exclude self-interactions. MST retains them in target totals; loops cannot enter its tree.
+2,154323,13819,300,True,True,0,75c6fb89b09b9bb6f248b652f9a52db4000b77543f74ff2a0f5149dd6f70de89,1,13819,Directed equal/entropy exclude self-interactions. MST retains them in target totals; loops cannot enter its tree.
+3,267798,13819,300,True,True,0,90740814f7c0977535b67be82fcc436a95b07695e7a5f48d080af24f8434f598,5,13819,Directed equal/entropy exclude self-interactions. MST retains them in target totals; loops cannot enter its tree.

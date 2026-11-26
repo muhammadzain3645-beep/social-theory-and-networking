@@ -1,0 +1,40 @@
+{
+  "seed": 42,
+  "source_run": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\proposed_full",
+  "explained_output": "CNN rumor probability",
+  "labels": {
+    "0": "authentic",
+    "1": "rumor"
+  },
+  "feature_labels": "GloVe embedding dimensions 1-300",
+  "plot_path_base": "Relative to examples.csv's directory",
+  "background_training_only": true,
+  "background_messages": 8,
+  "selection": "Seeded choice among available verified SHAP examples per category; otherwise seeded choice from the test category.",
+  "category_availability": [
+    {
+      "category": "TP",
+      "available_test_examples": 885,
+      "selected": 1
+    },
+    {
+      "category": "TN",
+      "available_test_examples": 1254,
+      "selected": 1
+    },
+    {
+      "category": "FP",
+      "available_test_examples": 6,
+      "selected": 1
+    },
+    {
+      "category": "FN",
+      "available_test_examples": 0,
+      "selected": 0
+    }
+  ],
+  "generated": 0,
+  "reused": 3,
+  "checkpoint_sha256": "d9750e79d940b57c60e891d19b019cac36fa6bb7ee78d54d28c76cbc4187e077",
+  "prediction_sha256": "ad2e69090fd2c9850ef558fc0e288cebd8a749db3e4de968de6b52ff8f5e18ca"
+}

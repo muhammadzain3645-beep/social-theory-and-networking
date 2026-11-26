@@ -1,0 +1,15 @@
+period,baseline,metric,outcome,cutoffs
+1,MATLAB_MST,precision,loss,6
+1,MATLAB_MST,recall,loss,6
+1,equal_weight,precision,loss,6
+1,equal_weight,recall,loss,6
+2,MATLAB_MST,precision,loss,6
+2,MATLAB_MST,recall,loss,6
+2,equal_weight,precision,loss,6
+2,equal_weight,recall,loss,6
+3,MATLAB_MST,precision,loss,6
+3,MATLAB_MST,recall,loss,6
+3,equal_weight,precision,loss,4
+3,equal_weight,precision,tie,2
+3,equal_weight,recall,loss,4
+3,equal_weight,recall,tie,2

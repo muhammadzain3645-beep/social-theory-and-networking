@@ -1,0 +1,28 @@
+{
+  "seed": 42,
+  "python": "3.13.17",
+  "smoke": false,
+  "shap_output": "CNN rumor probability",
+  "betweenness_pivots": 64,
+  "label_counts": [
+    8395,
+    5905
+  ],
+  "versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.16.3",
+    "torch": "2.15.0",
+    "scikit-learn": "1.7.2",
+    "shap": "0.54.1",
+    "networkx": "3.7",
+    "psutil": "7.2.2",
+    "pandas": "3.1.1"
+  },
+  "sir_beta": 0.1,
+  "sir_gamma": 1,
+  "sir_trials": 10,
+  "sir_seed_sizes": [
+    10,
+    50
+  ]
+}

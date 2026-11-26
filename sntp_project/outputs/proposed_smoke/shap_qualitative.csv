@@ -1,0 +1,4 @@
+MessageID,category,rumor_probability,additivity_residual,top_dimensions,interpretation
+1188,TN,0.34754112362861633,-5.960464477539063e-08,264 12 265 7 8 10 290 195 108 37,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
+1653,FN,0.24796755611896515,-4.470348358154297e-08,11 224 225 226 290 6 14 182 259 253,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
+8279,nearest_to_first,0.23782606422901154,-2.9802322387695312e-08,226 11 228 229 239 101 292 258 19 9,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.

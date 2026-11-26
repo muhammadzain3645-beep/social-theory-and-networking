@@ -1,0 +1,2 @@
+first_id,nearest_id,embedding_distance,shap_cosine,top20_overlap
+5184,3122,37.74972490921355,0.634776212454086,0.55

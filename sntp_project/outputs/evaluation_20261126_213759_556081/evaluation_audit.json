@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "source": "C:\\Users\\zain\\OneDrive\\Desktop\\FakeNews_n_InfluentialNodesDetector-main\\sntp_project\\outputs\\proposed_full",
+  "python": "3.13.17",
+  "classifiers": {
+    "train": 10010,
+    "validation": 2145,
+    "test": 2145,
+    "selected_cnn_epoch": 3,
+    "classical_fit_evidence": "Current source fits pipelines on train only and selects by validation macro-F1; classical fitted models were not serialized.",
+    "cnn_checkpoint_scores_verified": true,
+    "shap_background_training_only": true
+  },
+  "ranking_methods": [
+    "MATLAB_MST",
+    "betweenness",
+    "entropy",
+    "entropy_no_reach",
+    "equal_weight",
+    "in_degree",
+    "out_degree",
+    "pagerank",
+    "reach"
+  ],
+  "ranking_metric_rows": 162,
+  "common_ranked_users": 13819,
+  "reference_positives": 300,
+  "ties": "Descending score, then ascending original UserID. Spearman uses those final ordinal ranks on every common user.",
+  "primary_metric": "No primary metric/cutoff was specified in the PDF or saved config before the run; all cutoff comparisons are exploratory.",
+  "reruns": "No classifier retraining. Reconstructed graph indicators, rankings and paired SIR trials to validate saved outputs.",
+  "runtime": "resources.csv contains original measured full-run construction and combined ranking runtime and sampled absolute process peak RSS. audit_resources.csv measures this verification separately.",
+  "source_review": "Training-only scaler pipelines and training fits; validation macro-F1 selects candidates and CNN epoch; test scored after selection.",
+  "limitations": [
+    "No raw words or exact timestamps in released data.",
+    "Directed betweenness uses 64 source pivots; MST betweenness is exact.",
+    "Direct observed reach duplicates out-degree; entropy_no_reach ablation included.",
+    "Original SIR parameters unavailable; new beta=.1, gamma=1, ten paired trials, seed sizes 10/50.",
+    "Classical models were not serialized, so training provenance is supported by source and saved selection records.",
+    "No multi-seed confidence assessment or exact full-graph betweenness comparison was saved."
+  ],
+  "fixes": "Added all-cutoff percentage-point and win/tie/loss tables and stronger saved-run validation; no model or ranking definition changed."
+}
