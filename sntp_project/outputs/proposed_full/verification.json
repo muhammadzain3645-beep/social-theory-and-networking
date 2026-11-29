@@ -3,10 +3,10 @@
   "test_messages": 2145,
   "training_background": 8,
   "classifiers": 5,
-  "ranking_methods": 9,
+  "ranking_methods": 12,
   "shap_additivity_checked": true,
   "reach_duplicates_outdegree": true,
-  "python": "3.13.17",
+  "python": "3.13.15",
   "versions": {
     "numpy": "2.5.4",
     "scipy": "1.16.3",

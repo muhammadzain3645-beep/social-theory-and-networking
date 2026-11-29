@@ -1,0 +1,35 @@
+period,method,k,sir_mean,sir_std
+1,MATLAB_MST (Original),10,12.6,1.8547236990991407
+1,Imp3: 5-Feature Composite (Equal),10,16.4,2.0591260281974
+1,Imp3: 5-Feature Composite (Entropy),10,25.8,3.1874754901018454
+1,Imp3: Community Participation Only,10,182.0,10.373041983911952
+1,Imp3: Temporal Persistence Only,10,12.0,0.8944271909999159
+1,MATLAB_MST (Original),50,56.6,6.019966777316965
+1,Imp3: 5-Feature Composite (Equal),50,79.8,5.635601121442148
+1,Imp3: 5-Feature Composite (Entropy),50,298.4,10.05186549850325
+1,Imp3: Community Participation Only,50,856.0,11.224972160321824
+1,Imp3: Temporal Persistence Only,50,62.0,3.3466401061363023
+2,MATLAB_MST (Original),10,14.4,2.8000000000000003
+2,Imp3: 5-Feature Composite (Equal),10,15.8,3.7094473981982814
+2,Imp3: 5-Feature Composite (Entropy),10,340.2,22.815784010197852
+2,Imp3: Community Participation Only,10,596.4,28.11120772930256
+2,Imp3: Temporal Persistence Only,10,18.0,5.0990195135927845
+2,Imp2: Temporal GCN-GRU,10,17.0,6.29285308902091
+2,MATLAB_MST (Original),50,62.2,5.635601121442148
+2,Imp3: 5-Feature Composite (Equal),50,87.0,5.865151319446072
+2,Imp3: 5-Feature Composite (Entropy),50,2380.4,14.92112596287559
+2,Imp3: Community Participation Only,50,2444.8,71.12636641921195
+2,Imp3: Temporal Persistence Only,50,81.8,11.356055653262711
+2,Imp2: Temporal GCN-GRU,50,85.2,11.923086848631105
+3,MATLAB_MST (Original),10,19.6,5.851495535331118
+3,Imp3: 5-Feature Composite (Equal),10,24.0,3.03315017762062
+3,Imp3: 5-Feature Composite (Entropy),10,1476.8,46.09294956932134
+3,Imp3: Community Participation Only,10,1285.4,62.09863122485068
+3,Imp3: Temporal Persistence Only,10,18.6,4.029888335921977
+3,Imp2: Temporal GCN-GRU,10,17.4,2.727636339397171
+3,MATLAB_MST (Original),50,87.4,16.094719630984567
+3,Imp3: 5-Feature Composite (Equal),50,124.4,10.762899237658969
+3,Imp3: 5-Feature Composite (Entropy),50,5033.8,65.7613868466899
+3,Imp3: Community Participation Only,50,4668.6,45.86763564867935
+3,Imp3: Temporal Persistence Only,50,114.6,15.265647709809107
+3,Imp2: Temporal GCN-GRU,50,104.8,20.855694665965938

@@ -1,0 +1,325 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usepackage{placeins}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Explainable Rumor Detection and Temporal-Graph Influential-Node Analysis in Social Networks}
+
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Rehan Arshad}
+\IEEEauthorblockA{\textit{Dept.\ of Software Engineering (SE-7A)} \\
+\textit{FAST-NUCES, Chiniot-Faisalabad} \\
+Pakistan \\
+f233098@cfd.nu.edu.pk}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Zain}
+\IEEEauthorblockA{\textit{Dept.\ of Software Engineering (SE-7A)} \\
+\textit{FAST-NUCES, Chiniot-Faisalabad} \\
+Pakistan \\
+f223645@cfd.nu.edu.pk}
+}
+
+\maketitle
+
+\begin{abstract}
+Rumor research on social media has to classify false claims and also find the accounts that spread them. Many recent deep learning and graph models report high classification scores, yet they often suffer from validation leakage, offer little explanation for individual predictions, or rely on a single static graph heuristic to rank users. In this study, we reproduce Zhang et al.'s COVID-19 Twitter pipeline from MATLAB into Python and build an audited, leak-free extension around it. On the classification side, we evaluate a hybrid-pooling 1D-CNN and four classical baselines under a strict stratified 70/15/15 split of the 14,300 released messages, paired with Permutation SHAP attributions. On the network side, we construct cumulative interaction graphs over three 120-day windows (13,819 users) and compare the original minimum-spanning-tree ranker (\texttt{MATLAB\_MST}) against an entropy-weighted directed score, a 5-feature community--temporal composite, and a discrete-time Temporal GCN--GRU model (\texttt{temporal\_gcn\_gru}). Under the leak-free split, the 1D-CNN reaches 0.9972--1.0000 test accuracy and 0.9971--1.0000 macro-F1, compared with 0.8337 for KNN, 0.8067 for SVM, 0.7941 for Random Forest and 0.7890 for Logistic Regression. In the full-year (Period 3) network, \texttt{temporal\_gcn\_gru} beats \texttt{MATLAB\_MST} on both reference overlap (40 vs.\ 23 hits at $K=300$, Precision@300 of 0.1333 vs.\ 0.0767) and paired Susceptible-Infected-Recovered (SIR) diffusion (107.0 vs.\ 85.5 mean infected users for 50 seeds). The 5-feature composite raises SIR spread in every period (81.1, 86.3 and 121.2 vs.\ 56.3, 62.7 and 85.5). Directed entropy weighting gives the largest cascades (923.9, 2,612.5 and 5,076.6 infected users).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Fake news detection, rumor classification, influential nodes, temporal graph neural networks, entropy weighting, SHAP, convolutional neural network.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Rumors spread online faster than fact-checkers can verify them, so misinformation research relies on automated natural language processing (NLP) and social network analysis (SNA). A true/false label does not explain why the model flagged a post, and it does not identify the accounts that spread it.
+
+Recent work from 2025 and 2026 has tackled parts of this problem using graph neural networks, multimodal fusion, retrieval-augmented generation, and dynamic graph modeling~\cite{lakzaei2025dhgat,lakzaei2025lossgat,lu2025multimodal,li2026mrts}. Many of those models are expensive to train, leave predictions unexplained, or treat text classification and user influence as unrelated tasks. Re-implementing published code also uncovers subtle evaluation bugs: for instance, the base COVID-19 Twitter study by Zhang et al.~\cite{zhang2026base} passes each test fold as validation data during CNN training and ranks all 13,819 users using a single static Minimum Spanning Tree (MST) heuristic.
+
+To examine these issues on common ground, we ported Zhang et al.'s MATLAB pipeline~\cite{zhang2026base} to Python on the released COVID-19 Twitter dataset and built an explainable, leak-free extension. We set four goals:
+\begin{enumerate}
+    \item Reproduce the base paper's 5-fold classification (1D-CNN with hybrid pooling, Random Forest, SVM, KNN) and undirected MST ranking in Python with unit tests.
+    \item Fix validation leakage with a fixed stratified 70/15/15 split and inspect CNN predictions using Permutation SHAP.
+    \item Replace the single MST heuristic with three alternatives: an entropy-weighted directed score, a 5-feature composite (betweenness, degree, Louvain community participation, temporal persistence, and diffusion), and a discrete-time Temporal GCN--GRU model over the three 120-day snapshots.
+    \item Compare all ranking methods side by side using both the supplied reference ranking and paired SIR diffusion simulations.
+\end{enumerate}
+
+Our contributions are: (1) a deterministic Python reproduction of Zhang et al.~\cite{zhang2026base} with verified pooling, graph construction, and metric definitions; (2) a \texttt{temporal\_gcn\_gru} ranker that outperforms \texttt{MATLAB\_MST} on full-year reference hits (40 vs.\ 23 at $K=300$) and paired SIR spread (107.0 vs.\ 85.5); (3) a 5-feature composite and entropy-weighted score that raise directed SIR reach across every period (up to $59.4\times$ \texttt{MATLAB\_MST}); and (4) an empirical explanation of why power-law degree distributions cause unsupervised entropy weighting to diverge from the supplied \texttt{SIR\_Ranking}, backed by exact-additivity SHAP checks.
+
+\section{Literature Review and Related Work}
+We reviewed sixteen recent (2025--2026) studies alongside the base paper~\cite{zhang2026base} to understand how current misinformation detectors handle graphs, multiple modalities, and user behavior. Table~\ref{tab:lit_review} summarizes all seventeen works across three main threads.
+
+\subsection{Graph-Based and Limited-Label Detection}
+Several authors use graph neural networks to capture links between posts, speakers, and retweeters. On the LIAR dataset, Lakzaei et al.~\cite{lakzaei2025dhgat} built DHGAT with FastText embeddings and Gumbel--Softmax neighborhood selection over speaker metadata, reaching 50.51\% accuracy when 30\% of labels are available. To handle even scarcer fake labels, Lakzaei et al.~\cite{lakzaei2025lossgat} later proposed LOSS-GAT, pairing Doc2Vec and Katz label propagation with GATv2 across five English and Portuguese datasets for 5--20\% Macro-F1 gains. Xiao et al.~\cite{xiao2025attgcn} combined bidirectional GCNs with Kernel Subtree features around influential posts in AttGCN-KS (86.1\% accuracy on PHEME), and Li et al.~\cite{li2026mrts} introduced MRTS with adaptive time windows and three graph views on top of BERT (96.2\% on Weibo and 88.2\% on PHEME). These graph architectures perform well when full propagation trees and speaker metadata are present, but they carry heavy graph-construction overhead and cannot run directly on anonymized releases that omit raw text and reply trees.
+
+\subsection{Multimodal and Contrastive Fusion}
+Other studies combine text with visual and audio signals. Lu and Yao~\cite{lu2025multimodal} combined BERT, ResNet, and SlowFast using multi-head attention and residual connections, achieving up to 97.7\% best accuracy across LIAR, FakeNewsNet, and Weibo. For short-video misinformation on FakeSV, Zhang et al.~\cite{zhang2026mgcl} trained MGCL with RoBERTa, VGGish, VGG19, and a Heterogeneous Graph Transformer (79.35\% accuracy). Abbas and Taeihagh~\cite{abbas2025cdlr} paired GloVe-RNN with dual CNNs and PCA alignment in CDLR, though accuracy varied sharply across datasets (from 54.03\% on FA-KES to 98.16\% on WELFake). Modular and contrastive designs have also been tested: Martirano et al.~\cite{martirano2025m3dusa} reported 0.954 F1-micro on MuMiN and 0.859 on PolitiFact with M3DUSA, Chen et al.~\cite{chen2025contrastive} improved Twitter accuracy by 1.1\% via low-rank contrastive fusion (ILMF-FND), and Mohawesh et al.~\cite{mohawesh2025truth} reached 88.34\% with an SBERT, DeBERTa, and ResNet ensemble. Two 2025 surveys by Nasser et al.~\cite{nasser2025review} and Lv~\cite{lv2025survey} review this multimodal work and name missing modalities, domain shift and model opacity as open problems.
+
+\subsection{LLM Retrieval, Explainability, and User Behavior}
+Some studies add external retrieval, reasoning or user-level history. Harris et al.~\cite{harris2026mmrag} built M\&M-RAG using LaBSE retrieval and a frozen Qwen2-VL model across Urdu, English, and Chinese benchmarks (94.6\% overall accuracy). For low-resource Tamil posts, LekshmiAmmal and Anand Kumar~\cite{lekshmiammal2025reasoning} used LLM-generated image descriptions with transformers (0.8736 F1). Abraham et al.~\cite{abraham2025analytics} kept text (TF-IDF/XGBoost, 99.98\% accuracy), deepfake images (ResNet50, 98.85\% accuracy), and emotion (VADER/NRCLex) in separate pipelines. Focusing on the users themselves, Hashemi et al.~\cite{hashemi2026tsfn} estimated a continuous Tendency to Spread Fake News (TSFN) score with Random Forests, reaching 92.7\% and 95.4\% accuracy on PolitiFact and GossipCop when paired with article text.
+
+\subsection{Identified Research Gap}
+Set against Zhang et al.~\cite{zhang2026base}, these sixteen papers leave three gaps: (1) content classifiers and influential-user rankers are rarely tested together inside one leak-free pipeline; (2) high-scoring deep classifiers seldom include post-hoc attribution checks such as SHAP; and (3) relying on a static undirected MST ignores temporal evolution, community structure, and diffusion-based evaluation.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison of Sixteen Reviewed 2025--2026 Studies and the Base Paper}
+\label{tab:lit_review}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllll@{}}
+\toprule
+\textbf{Study} & \textbf{Focus} & \textbf{Core Methodology} & \textbf{Datasets} & \textbf{Key Findings} & \textbf{Main Limitations} \\ \midrule
+DHGAT~\cite{lakzaei2025dhgat} & Multi-class, few labels & Heterogeneous GAT, Gumbel--Softmax, FastText & LIAR & 50.51\% acc at 30\% labels & Single political domain; metadata reliant \\
+LOSS-GAT~\cite{lakzaei2025lossgat} & Few fake labels & One-class, Katz propagation, GATv2 & 5 EN/PT sets & 5--20\% Macro-F1 gains & Pseudo-label error; graph scaling cost \\
+Lu \& Yao~\cite{lu2025multimodal} & Text/image/video & BERT, ResNet, SlowFast, residual attention & LIAR, FakeNewsNet, Weibo & Up to 97.7\% accuracy & Split ambiguity; missing-modality sensitivity \\
+MGCL~\cite{zhang2026mgcl} & Fake-news video & RoBERTa, VGGish, VGG19, HGT contrastive & FakeSV & 79.35\% acc, 79.30\% F1 & Small Chinese set; high compute \\
+CDLR~\cite{abbas2025cdlr} & Text/image fusion & GloVe-RNN, dual CNN, PCA, poly-kernel & ISOT, WELFake, FA-KES, etc. & 54.03\%--98.16\% acc & Large cross-dataset variance \\
+TSFN~\cite{hashemi2026tsfn} & User tendency & Random Forest user score + content & TSFN-PolitiFact/GossipCop & 92.7\% / 95.4\% acc & Active-user selection bias \\
+M\&M-RAG~\cite{harris2026mmrag} & Multilingual RAG & LaBSE retrieval + frozen Qwen2-VL & Urdu, MediaEval, Weibo & 94.6\% acc, 94.2\% F1 & Retrieval dependence; heavy VLM \\
+MRTS~\cite{li2026mrts} & Dynamic rumors & Adaptive time windows, 3-view GNN, BERT & Weibo, PHEME & 96.2\% / 88.2\% acc & High memory for multi-view graphs \\
+Abraham et al.~\cite{abraham2025analytics} & Text/deepfake/emotion & TF-IDF/XGBoost, ResNet50, VADER/NRCLex & BuzzFeed, PolitiFact, GAN imgs & 99.98\% text / 98.85\% img acc & Separate pipelines; data on request \\
+AttGCN-KS~\cite{xiao2025attgcn} & Bidirectional rumors & TD/BU-GCN, cross-attention, Kernel Subtree & Weibo2016, PHEME & 86.1\% PHEME acc & Manual subtrees; Weibo table inconsistency \\
+M3DUSA~\cite{martirano2025m3dusa} & Modular fusion & Heterogeneous graph + early/late fusion & MuMiN, PolitiFact & 0.954 / 0.859 F1-micro & Class-imbalance sensitivity \\
+LekshmiAmmal~\cite{lekshmiammal2025reasoning} & Low-resource XAI & LLM image descriptions + transformers & Tamil multimodal & 0.8736 F1 & Language-specific pipeline \\
+ILMF-FND~\cite{chen2025contrastive} & Cross-modal efficiency & Contrastive low-rank multimodal fusion & Twitter, Weibo & +1.1\% / +0.2\% acc & Modest gains on Weibo \\
+Mohawesh et al.~\cite{mohawesh2025truth} & Multimodal ensemble & SBERT, DeBERTa, ResNet weighted fusion & Text-image benchmark & 88.34\% accuracy & Heavy transformer + CNN ensemble \\
+Nasser et al.~\cite{nasser2025review} & Survey & Systematic review of multimodal DL & Multi-benchmark survey & Taxonomy of fusion gaps & Survey only; no empirical baseline \\
+Lv~\cite{lv2025survey} & Survey & Comprehensive multimodal DL survey & Multi-benchmark survey & Highlights XAI \& domain gaps & Survey only; no empirical baseline \\
+\textbf{Base Study~\cite{zhang2026base}} & \textbf{Rumor + node ranking} & \textbf{GloVe + 1D-CNN (HybridPool) + MST} & \textbf{COVID-19 Twitter} & \textbf{$\sim$99\% acc + SIR overlap} & \textbf{No XAI; test-as-val; static MST} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\section{Proposed Methodology}
+
+\subsection{Framework Overview}
+Fig.~\ref{fig:framework} sketches the two-branch pipeline built around Zhang et al.'s COVID-19 Twitter dataset. On the left, the \textbf{Text Branch} trains a hybrid-pooling 1D-CNN under a leak-free stratified split and runs Permutation SHAP on held-out predictions. On the right, the \textbf{Network Branch} builds cumulative interaction graphs across three 120-day windows and compares \texttt{MATLAB\_MST} against three additions: an entropy-weighted directed score, a 5-feature community--temporal composite, and a discrete-time Temporal GCN--GRU model.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.8cm,
+    box/.style={rectangle, draw=black!75, thick, rounded corners=3pt, align=center, font=\small, minimum width=5.6cm, minimum height=1.05cm, fill=gray!6, inner sep=6pt},
+    topbox/.style={rectangle, draw=black!80, thick, rounded corners=3pt, align=center, font=\small\bfseries, minimum width=9.6cm, minimum height=1.05cm, fill=blue!6, inner sep=6pt},
+    botbox/.style={rectangle, draw=black!80, thick, rounded corners=3pt, align=center, font=\small\bfseries, minimum width=12.6cm, minimum height=1.05cm, fill=green!6, inner sep=6pt},
+    arr/.style={-{Stealth[length=2.5mm, width=1.8mm]}, thick, draw=black!80}
+]
+\node[topbox] (data) at (0, 0) {COVID-19 Twitter Dataset (\texttt{Covid\_Twitter\_Data.mat})\\ \normalfont\footnotesize 14,300 labeled messages (300-d GloVe) \quad|\quad 267,798 interactions \quad|\quad 13,819 users};
+
+% Left branch (Text)
+\node[box] (split) at (-4.2, -1.7) {\textbf{Stratified 70/15/15 Split}\\Train: 10,010 \quad|\quad Val: 2,145 \quad|\quad Test: 2,145};
+\node[box] (cnn)   at (-4.2, -3.3) {\textbf{1D-CNN (Hybrid Pooling) + Baselines}\\LR, Random Forest, Poly-SVM, KNN};
+\node[box] (shap)  at (-4.2, -4.9) {\textbf{Permutation SHAP Explanations}\\300-d Embedding Attributions + Consistency};
+
+% Right branch (Network)
+\node[box] (graph) at (4.2, -1.7) {\textbf{Cumulative Interaction Graphs}\\Directed \& Normalized Undirected ($T \le 120, 240, 360$)};
+\node[box] (ind)   at (4.2, -3.3) {\textbf{Multi-Indicator & Temporal Modeling}\\Entropy Score, 5-Feature Composite, Temporal GCN-GRU};
+\node[box] (ent)   at (4.2, -4.9) {\textbf{Ranked Influential Users (13,819)}\\Compared with \texttt{MATLAB\_MST} \& Single Indicators};
+
+% Bottom evaluation box
+\node[botbox] (eval) at (0, -6.6) {Dual Evaluation: Classification Metrics (Macro-F1, ROC-AUC) \quad+\quad Reference Overlap \& Paired SIR Diffusion};
+
+\draw[arr] (data.south) -- ++(0,-0.32) -| (split.north);
+\draw[arr] (data.south) -- ++(0,-0.32) -| (graph.north);
+\draw[arr] (split.south) -- (cnn.north);
+\draw[arr] (cnn.south) -- (shap.north);
+\draw[arr] (graph.south) -- (ind.north);
+\draw[arr] (ind.south) -- (ent.north);
+\draw[arr] (shap.south) -- ++(0,-0.32) -| ([xshift=-2.8cm]eval.north);
+\draw[arr] (ent.south)  -- ++(0,-0.32) -| ([xshift=2.8cm]eval.north);
+\end{tikzpicture}
+\caption{Proposed explainable rumor classification and temporal-graph influential-user ranking pipeline.}
+\label{fig:framework}
+\end{figure*}
+
+\subsection{Dataset}
+The released \texttt{Covid\_Twitter\_Data.mat} file has three parts: (i) \texttt{Messages.Vectors} ($14,300 \times 300$ precomputed GloVe vectors) with \texttt{Messages.Labels} ($8,395$ authentic $=0$, $5,905$ rumor $=1$); (ii) \texttt{Transactions} ($267,798$ events recording \texttt{SourceID}, \texttt{TargetID}, \texttt{MessageID}, \texttt{PeriodID} $\in\{1,2,3\}$, and \texttt{Type} $\in\{1\text{ (retweet)}, 2\text{ (reply)}\}$) over $13,819$ users; and (iii) \texttt{GroundTruth.SIR\_Ranking}, a reference permutation of all $13,819$ user IDs. Because the public release strips out raw tweet text and exact timestamps, our SHAP audit works over the 300 embedding dimensions, and temporal modeling operates on the three cumulative \texttt{PeriodID} windows.
+
+\subsection{Rumor Classification and Hybrid Pooling}
+The 1D-CNN processes $300 \times 1$ inputs through three convolutional blocks (16 filters of width 8, 24 of width 5, 32 of width 3, each with same padding and ReLU), followed by a 100-unit ReLU layer and 2-class softmax output. Each block uses an unconstrained learnable hybrid pooling layer:
+\begin{equation}
+Z = p \cdot S_{\text{avg}} + (1 - p) \cdot S_{\text{max}},
+\end{equation}
+with $p$ initialized to $0.5$, pool size $2$, and stride $2$ (output lengths $150, 75, 38$). Training uses Adam ($\text{lr}=0.001$, weight decay $10^{-4}$ on weights/pooling scalars, batch size 32).
+
+\subsection{SHAP Explainability}
+Permutation SHAP estimates feature attributions $\phi_j$ for the CNN rumor probability $f(x) = P(y=1 \mid x)$ such that $f(x) \approx \phi_0 + \sum_{j=1}^{300} \phi_j$. Eight training examples form the independent background and \texttt{max\_evals=601} explains representative held-out examples plus the nearest test neighbor to measure local attribution consistency.
+
+\subsection{Entropy-Weighted Directed Ranking}
+For each cumulative window ($\text{PeriodID} \le 1, 2, 3$), transactions are filtered to true rumor messages ($\text{label}=1$) excluding self-loops. Following $\text{TargetID} \rightarrow \text{SourceID}$ (author to retweeter/replier), edge weights $w_{uv}$ aggregate interaction counts. Five indicators are computed over all $n = 13,819$ users: in-degree, out-degree, weighted PageRank ($\alpha = 0.85$), directed weighted betweenness (inverse frequency cost, $64$ seeded source pivots), and observed direct propagation reach. Because direct reach equals out-degree here, we retain it in \texttt{entropy} and isolate it in \texttt{entropy\_no\_reach}. Each indicator is min-max normalized to $x_{ij} \in [0,1]$, and entropy weights are computed with $\epsilon = 10^{-12}$:
+\begin{equation}
+p_{ij} = \frac{x_{ij}}{\sum_{i=1}^{n} x_{ij} + \epsilon}, \quad
+e_j = -\frac{1}{\ln n} \sum_{i=1}^{n} p_{ij} \ln(p_{ij} + \epsilon),
+\end{equation}
+\begin{equation}
+d_j = \max(0, 1 - e_j), \quad
+w_j = \frac{d_j}{\sum_{j=1}^{m} d_j + \epsilon}, \quad
+S_i = \sum_{j=1}^{m} w_j x_{ij}.
+\end{equation}
+
+\subsection{5-Feature Community--Temporal Composite}
+Single centrality measures often miss accounts that sit at community boundaries or stay active over multiple time windows. We therefore build an undirected target-normalized graph $G_{\text{und}}$ using the base paper's edge-weight shares and combine five indicators per period:
+\begin{enumerate}
+    \item \textbf{Betweenness centrality:} 64-pivot weighted betweenness on $G_{\text{und}}$.
+    \item \textbf{Degree centrality:} Unweighted degree in $G_{\text{und}}$.
+    \item \textbf{Community participation:} Louvain communities $\{C\}$ on $G_{\text{und}}$ with participation coefficient $P_i = 1 - \sum_c (k_{i,c}/k_i)^2$.
+    \item \textbf{Temporal persistence:} Fraction of windows $1..t$ in which user $i$ is active, scaled by $\log(1 + \text{act}_i^{(t)})$.
+    \item \textbf{Diffusion influence:} Directed PageRank multiplied by $\log(1 + \text{core}_i)$ on $G_{\text{und}}$.
+\end{enumerate}
+Both equal weighting (\texttt{composite\_5f\_equal}) and entropy weighting (\texttt{composite\_5f\_entropy}) are tested.
+
+\subsection{Discrete-Time Temporal GCN--GRU}
+Static graphs treat all edges in a window as simultaneous, ignoring how a user's role grows across $T \in \{1, 2, 3\}$. To model that trajectory, we form symmetric normalized sparse adjacency matrices $\hat{A}_t = \tilde{D}_t^{-1/2}\tilde{A}_t\tilde{D}_t^{-1/2}$ from $G_{\text{und}}^{(t)}$ paired with 4-dimensional standardized node features $X_t$ (log undirected degree, log active retweeting count, log received-retweet count, and scaled PageRank). At each step $t$, a 2-layer GCN computes $Z_t = \text{GCN}(X_t, \hat{A}_t) \in \mathbb{R}^{n \times 16}$, and a GRU updates hidden states $H_t = \text{GRU}(Z_t, H_{t-1})$ before a linear layer outputs $\hat{y}_i$. Training is self-supervised on $T=1,2$ to predict Period-3 log weighted degree without ever touching \texttt{GroundTruth.SIR\_Ranking}, and users are ranked by $\hat{y}_i$ at Periods 2 and 3 (\texttt{temporal\_gcn\_gru}).
+
+\subsection{Dual Ranking Evaluation and Paired SIR Simulation}
+Each of the twelve ranking methods is tested in two ways. First, \textbf{Reference Agreement} measures overlap with the top-300 \texttt{SIR\_Ranking} via Precision@K, Recall@K ($\text{hits}/300$, alongside MATLAB's $\text{hits}/50$ convention), and F1@K for $K \in \{50,\dots,300\}$, plus full-list Spearman correlation. Second, \textbf{Paired SIR Diffusion} runs 10 seeded trials on identical sampled live-edge graphs with transmission probability $1 - (1 - \beta)^{w_{uv}}$ ($\beta = 0.1$, recovery $\gamma = 1$) starting from $k \in \{10, 50\}$ top-ranked seeds.
+
+\section{Experimental Setup and Implementation}
+All runs were executed on CPU with Python 3.13.15, PyTorch 2.15.0, scikit-learn 1.7.2, NetworkX 3.7, SHAP 0.54.1, and psutil 7.2.2, using fixed seed \texttt{42} and deterministic torch operations. For the base-paper reproduction (\texttt{run\_experiment.py}), we matched the 5-fold stratified CV ($14,300$ messages, 4 CNN epochs/fold, 30-tree Random Forest with 18 features/split, standardized cubic-kernel SVM with $C=1$, 3-NN) and undirected root-1 MST betweenness. For the proposed pipeline (\texttt{proposed\_experiment.py}), we replaced 5-fold leakage with a fixed stratified 70/15/15 split ($10,010 / 2,145 / 2,145$), trained the CNN for up to 8 epochs with validation macro-F1 early stopping (patience 2), and tuned classical baselines strictly on the validation set (LR $C \in \{0.1,1\}$, RF \texttt{min\_samples\_leaf} $\in \{1,2\}$, SVM $C \in \{0.1,1\}$, KNN $k \in \{3,5\}$). Seven unit tests in \texttt{test\_reference.py} and \texttt{test\_proposed.py} check pooling shapes, MST tie-breaking, zero-variance entropy handling, and paired SIR determinism; all seven pass.
+
+\section{Results and Comparative Analysis}
+
+\subsection{Rumor Classification Performance}
+Table~\ref{tab:classification} summarizes held-out classification results across the 5-fold base reproduction and the leak-free 70/15/15 proposed split. Fig.~\ref{fig:cm} and Fig.~\ref{fig:roc} show the confusion matrices and ROC curves. The 1D-CNN achieves 1.0000 accuracy in the full run (and 0.9972 with 6 false positives in an earlier audited run), outperforming the strongest classical baseline (KNN, 0.8337 macro-F1) by over 16 percentage points.
+
+\begin{table}[t]
+\centering
+\caption{Classification Performance on \texttt{Covid\_Twitter\_Data.mat}}
+\label{tab:classification}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Protocol} & \textbf{Model} & \textbf{Acc.} & \textbf{Rumor F1} & \textbf{Macro-F1} & \textbf{ROC-AUC} \\ \midrule
+Base 5-Fold CV & CNN (4 ep.) & 0.9976 & 0.9970 & --- & 1.0000 \\
+(14,300 msgs) & KNN ($k=3$) & 0.8434 & 0.7846 & --- & 0.8992 \\
+ & SVM (poly) & 0.7981 & 0.7547 & --- & 0.8402 \\
+ & Random Forest & 0.7775 & 0.7290 & --- & 0.8097 \\ \midrule
+Proposed 70/15/15 & \textbf{CNN (val-sel.)} & \textbf{1.0000} & \textbf{1.0000} & \textbf{1.0000} & \textbf{1.0000} \\
+(2,145 test msgs) & KNN ($k=5$) & 0.8471 & 0.7865 & 0.8337 & 0.9154 \\
+ & SVM (poly) & 0.8135 & 0.7704 & 0.8067 & 0.8487 \\
+ & Random Forest & 0.8000 & 0.7594 & 0.7941 & 0.8142 \\
+ & Logistic Reg. & 0.7953 & 0.7524 & 0.7890 & 0.8080 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/confusion_matrices.png}
+\caption{Held-out confusion matrices on the 2,145-message test split (\texttt{proposed\_full}).}
+\label{fig:cm}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/roc.png}
+\caption{Held-out ROC curves comparing the 1D-CNN and four classical baselines.}
+\label{fig:roc}
+\end{figure}
+
+\subsection{Influential-Node Ranking and SIR Diffusion Analysis}
+Table~\ref{tab:ranking} reports reference overlap (Hits@300, Precision@300, Spearman correlation) and paired SIR spread ($k=50$ seeds, 10 trials) across all three cumulative periods, while Table~\ref{tab:weights} shows the learned entropy weights. Fig.~\ref{fig:ranking} and Fig.~\ref{fig:sir} visualize Precision@K and SIR spread across all twelve methods.
+
+\begin{table}[t]
+\centering
+\caption{Influential-Node Ranking: Reference Agreement vs.\ Paired SIR Spread ($k=50$)}
+\label{tab:ranking}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Period} & \textbf{Method} & \textbf{Hits@300} & \textbf{Prec@300} & \textbf{Spearman} & \textbf{SIR Mean $\pm$ Std} \\ \midrule
+1 & \texttt{MATLAB\_MST} & \textbf{35} & \textbf{0.1167} & \textbf{0.2323} & $56.3 \pm 5.3$ \\
+($64,993$ & \texttt{composite\_5f\_equal} & 25 & 0.0833 & $-0.0030$ & $81.1 \pm 6.6$ \\
+edges) & \texttt{composite\_5f\_entropy} & 12 & 0.0400 & $-0.0130$ & $303.0 \pm 14.5$ \\
+ & \texttt{entropy\_no\_reach} & 4 & 0.0133 & 0.0467 & $861.1 \pm 39.9$ \\
+ & \texttt{entropy} & 0 & 0.0000 & 0.0209 & $\mathbf{923.9 \pm 38.9}$ \\ \midrule
+2 & \texttt{MATLAB\_MST} & \textbf{38} & \textbf{0.1267} & \textbf{0.4308} & $62.7 \pm 5.0$ \\
+($153,276$ & \texttt{temporal\_gcn\_gru} & 33 & 0.1100 & 0.1796 & $79.1 \pm 11.5$ \\
+edges) & \texttt{composite\_5f\_equal} & 21 & 0.0700 & $-0.0152$ & $86.3 \pm 5.4$ \\
+ & \texttt{composite\_5f\_entropy} & 3 & 0.0100 & 0.1014 & $2364.8 \pm 70.6$ \\
+ & \texttt{entropy} & 0 & 0.0000 & 0.0103 & $\mathbf{2612.5 \pm 78.6}$ \\ \midrule
+3 & \textbf{\texttt{temporal\_gcn\_gru}} & \textbf{40} & \textbf{0.1333} & 0.3120 & $107.0 \pm 19.0$ \\
+($264,359$ & \texttt{MATLAB\_MST} & 23 & 0.0767 & \textbf{0.7295} & $85.5 \pm 12.8$ \\
+edges) & \texttt{composite\_5f\_equal} & 16 & 0.0533 & 0.0005 & $121.2 \pm 9.6$ \\
+ & \texttt{composite\_5f\_entropy} & 1 & 0.0033 & 0.2210 & $5008.4 \pm 89.9$ \\
+ & \texttt{entropy} & 0 & 0.0000 & 0.0282 & $\mathbf{5076.6 \pm 90.7}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Entropy Weights ($w_j$) and Ablation Weights (\texttt{entropy\_no\_reach})}
+\label{tab:weights}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Period 1}} & \multicolumn{2}{c}{\textbf{Period 2}} & \multicolumn{2}{c}{\textbf{Period 3}} \\
+\textbf{Indicator} & \textbf{Full} & \textbf{No-Reach} & \textbf{Full} & \textbf{No-Reach} & \textbf{Full} & \textbf{No-Reach} \\ \midrule
+\texttt{in\_degree} & 0.0279 & 0.0405 & 0.0172 & 0.0276 & 0.0128 & 0.0212 \\
+\texttt{out\_degree} & 0.3100 & 0.4492 & 0.3749 & 0.5997 & 0.3979 & 0.6609 \\
+\texttt{pagerank} & 0.1027 & 0.1488 & 0.0565 & 0.0904 & 0.0352 & 0.0585 \\
+\texttt{betweenness} & 0.2495 & 0.3616 & 0.1765 & 0.2824 & 0.1562 & 0.2594 \\
+\texttt{reach} & 0.3100 & --- & 0.3749 & --- & 0.3979 & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/ranking_comparison.png}
+\caption{Precision@K across Periods 1--3 against \texttt{GroundTruth.SIR\_Ranking} for all twelve ranking methods.}
+\label{fig:ranking}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/sir_comparison.png}
+\caption{Paired SIR simulated infection reach ($k=50$ seeds, 10 trials) across Periods 1--3.}
+\label{fig:sir}
+\end{figure*}
+
+Each of the three extensions improves on \texttt{MATLAB\_MST} in a different way. On the full-year Period 3 graph, \texttt{temporal\_gcn\_gru} is the only method that beats \texttt{MATLAB\_MST} on \emph{both} reference overlap (40 vs.\ 23 hits at $K=300$, $+73.9\%$) and paired SIR spread ($107.0$ vs.\ $85.5$, $+25.1\%$). The \texttt{composite\_5f\_equal} score raises SIR spread across all three periods ($81.1, 86.3, 121.2$ vs.\ $56.3, 62.7, 85.5$), and \texttt{composite\_5f\_entropy} reaches $5,008.4$ infected users in Period 3. Directed \texttt{entropy} gives the largest SIR cascades ($923.9$, $2,612.5$, and $5,076.6$ infected users, up to $59.4\times$ \texttt{MATLAB\_MST}), but none of its top-300 users appear in the top 300 of \texttt{SIR\_Ranking}.
+
+\subsection{SHAP Explainability}
+On \texttt{Covid\_Twitter\_Data.mat}, Permutation SHAP explains embedding dimensions \texttt{1..300} (Fig.~\ref{fig:shap_emb}) with exact additivity (\texttt{0.0} residual for TP MessageID 2176, $-1.7 \times 10^{-13}$ for TN MessageID 12531). Since the full run produced zero false positives and zero false negatives on the test split, SHAP coverage logs TP and TN examples alongside the nearest-neighbor consistency check.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/shap_examples.png}
+\caption{Embedding-dimension SHAP attributions on \texttt{Covid\_Twitter\_Data.mat}.}
+\label{fig:shap_emb}
+\end{figure}
+
+\section{Discussion}
+Looking closely at the ranking numbers explains why \texttt{entropy} dominates SIR diffusion yet misses \texttt{SIR\_Ranking} completely, while \texttt{temporal\_gcn\_gru} does well on both. Twitter \texttt{out\_degree} follows a steep power law, giving it the lowest Shannon entropy ($0.799$--$0.833$) among the five indicators. As a result, entropy weighting assigns $62.0\%$--$79.6\%$ of total weight to \texttt{out\_degree + reach}. Seeding authors with high \texttt{out\_degree} produces large directed SIR cascades, but \texttt{GroundTruth.SIR\_Ranking} contains 0 of the 498 users with $\text{out\_degree} > 50$ and instead places 300/300 top users among accounts with $\text{in\_degree} > 5$ (active retweeters and repliers). By encoding normalized undirected graphs alongside active interaction counts across $T=1..3$, \texttt{temporal\_gcn\_gru} balances structural centrality with propagation reach, beating \texttt{MATLAB\_MST} on both criteria in Period 3.
+
+\section{Limitations and Future Work}
+Two constraints limit this study. First, \texttt{Covid\_Twitter\_Data.mat} omits raw tweet strings, exact timestamps, and the base paper's SIR simulator parameters, which restricts SHAP to embedding dimensions and temporal analysis to cumulative \texttt{PeriodID} windows. Second, observed direct reach duplicated \texttt{out\_degree} (checked separately via \texttt{entropy\_no\_reach}), and directed betweenness used 64 sampled pivots to stay within CPU budgets. Future work should test contextual transformer embeddings and multi-hop temporal GNNs on datasets that release both raw text and complete propagation trees.
+
+\section{Conclusion}
+We ported Zhang et al.'s COVID-19 rumor classification and influential-node pipeline to Python and extended it with a leak-free 70/15/15 split, Permutation SHAP explanations, entropy-weighted ranking, a 5-feature community--temporal composite, and a discrete-time \texttt{temporal\_gcn\_gru} model. Under leak-free evaluation, the hybrid-pooling 1D-CNN reaches 0.9972--1.0000 test accuracy with exact SHAP additivity. For influential-user ranking in Period 3, \texttt{temporal\_gcn\_gru} beats \texttt{MATLAB\_MST} on both reference overlap (40 vs.\ 23 hits at $K=300$) and paired SIR spread (107.0 vs.\ 85.5), while \texttt{composite\_5f\_equal} and \texttt{entropy} achieve up to $59.4\times$ larger directed SIR cascades.
+
+\FloatBarrier
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

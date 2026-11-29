@@ -30,6 +30,11 @@ from threadpoolctl import threadpool_limits
 
 from classifiers import make_cnn
 from dataset import DEFAULT_DATA, load_data
+from new_improvements.graph_temporal_community import (
+    build_undirected_norm_graph,
+    community_participation,
+    temporal_gnn_ranking,
+)
 from ranking import evaluate, rank_period
 from report import write_rows, save
 from run_experiment import publish_results
@@ -188,6 +193,12 @@ def simulate(graph, rankings, seed, trials):
 def graphs(data,out,smoke,seed):
     allmetrics=[]; correlations=[]; measurements=[]; spreads=[]
     names=["in_degree","out_degree","pagerank","betweenness","reach"]
+    tgnn_p2, tgnn_p3 = temporal_gnn_ranking(data, seed=seed)
+    rumor_tx = data.transactions[data.labels[data.transactions[:, 2] - 1] == 1]
+    in_deg_hist = [
+        np.bincount(rumor_tx[rumor_tx[:, 3] <= p, 0] - 1, minlength=data.num_users).astype(float)
+        for p in (1, 2, 3)
+    ]
     for period in (1,2,3):
         start=time.perf_counter(); samples=[];stop=threading.Event()
         def monitor():
@@ -220,6 +231,22 @@ def graphs(data,out,smoke,seed):
         rankings["entropy_no_reach"]=np.argsort(-scores["entropy_no_reach"],kind="stable")+1
         base,base_scores,_=rank_period(data.transactions,data.labels,data.num_users,period,np.random.default_rng(seed))
         rankings["MATLAB_MST"]=base;scores["MATLAB_MST"]=base_scores
+        # 5-Feature Composite (Betweenness, Degree, Louvain Community Participation, Temporal Persistence, Diffusion)
+        G_und=build_undirected_norm_graph(tx,data.num_users)
+        bc_und=nx.betweenness_centrality(G_und,k=8 if smoke else 64,weight="cost",seed=seed,normalized=True)
+        bc_arr=np.array([bc_und[u] for u in range(1,data.num_users+1)])
+        deg_arr=np.array([G_und.degree(u) for u in range(1,data.num_users+1)],dtype=float)
+        comm_arr=community_participation(G_und,data.num_users,seed=seed)
+        temp_arr=np.mean([(in_deg_hist[j]>0).astype(float) for j in range(period)],axis=0)*np.log1p(in_deg_hist[period-1])
+        kc_und=nx.core_number(G_und)
+        diff_arr=np.array([pr[u] for u in range(1,data.num_users+1)])*np.array([np.log1p(kc_und[u]) for u in range(1,data.num_users+1)])
+        mat5=np.column_stack([bc_arr,deg_arr,comm_arr,temp_arr,diff_arr])
+        norm5,_,w5=entropy(mat5)
+        scores["composite_5f_equal"]=norm5.mean(1);rankings["composite_5f_equal"]=np.argsort(-scores["composite_5f_equal"],kind="stable")+1
+        scores["composite_5f_entropy"]=norm5@w5;rankings["composite_5f_entropy"]=np.argsort(-scores["composite_5f_entropy"],kind="stable")+1
+        if period>=2:
+            t_score=tgnn_p2 if period==2 else tgnn_p3
+            scores["temporal_gcn_gru"]=t_score;rankings["temporal_gcn_gru"]=np.argsort(-t_score,kind="stable")+1
         write_rows(out/f"indicators_{period}.csv",[dict(UserID=u,**{name:matrix[u-1,j] for j,name in enumerate(names)},
                     **{name+"_normalized":norm[u-1,j] for j,name in enumerate(names)}) for u in graph])
         write_rows(out/f"weights_{period}.csv",[dict(indicator=name,entropy=float(e[j]),weight=float(w[j]),

@@ -1,0 +1,9 @@
+row_index,category,true_label,rumor_prob,base_value,shap_sum,additivity_residual,top_words,prob_after_removing_top3,prob_delta,text_preview
+320,TP,1,0.5518513917922974,0.5210311412811279,0.03082025051116946,0.0,terrifying # | Rightwing | disinformation | spread | Coronavirus,0.26604482531547546,-0.2858065664768219,"Rightwing news outlets including @newsmax are helping scammers spread terrifying #Coronavirus disinformation to millions of people.
+
+Here's "
+2076,TN,0,0.27759936451911926,0.5210311412811279,-0.24343177676200872,5.551115123125783e-17,community. # | health- | food | sanitizers | local,0.46160566806793213,0.18400630354881287,"To fight against #COVID19, Niigata's health-food manufacturer Echigo Yakuso produces sanitizers with a 70%-alcohol spirit made from 80 kinds"
+952,FP,0,0.6789993643760681,0.5210311412811279,0.15796822309494019,0.0,It | this | compares | the # | previous,0.29566818475723267,-0.38333117961883545,"Watch this video: It compares the #COVID19 #Coronavirus with previous virus outbreaks - SARS, MERS, H1H1, Ebola
+
+@lookner"
+3387,FN,1,0.4067401587963104,0.5210311412811279,-0.1142909824848175,0.0,"respiratory | diabetes, | pneumonia, | cancer & | flu,",0.47329986095428467,0.06655970215797424,"Fact: #CV19 CURES the flu, pneumonia, heart disease, diabetes, respiratory disease, cancer &amp; even suicide. During the #coronavirus #pani"

@@ -1,5 +1,4 @@
 MessageID,category,rumor_probability,additivity_residual,top_dimensions,interpretation
-3122,nearest_to_first,0.9999984502792358,0.0,274 69 97 235 238 273 279 237 236 256,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
-5184,TP,0.9999995231628418,0.0,274 273 237 207 236 235 283 279 281 258,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
-11725,FP,0.5985802412033081,-1.1920928955078125e-07,24 23 11 27 202 235 116 206 198 196,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
-13657,TN,0.0005359761416912079,-2.3283064365386963e-10,139 141 235 140 279 258 238 77 95 280,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
+2176,TP,0.9999241828918457,0.0,39 36 37 84 38 89 99 239 199 177,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
+9354,nearest_to_first,8.080049155978486e-05,0.0,165 99 154 110 281 153 29 88 239 237,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.
+12531,TN,8.61450857314594e-08,-1.7053025658242404e-13,29 90 162 52 98 245 101 186 53 87,Embedding dimensions have no supplied word mapping; signed contributions describe rumor probability.

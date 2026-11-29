@@ -1,4 +1,65 @@
-# SNTP reference reproduction
+# SNTP Reference Reproduction & Temporal-Graph Extension
+
+## How to Run the Project
+
+All commands below should be run from inside the `sntp_project` directory (`cd sntp_project`).
+
+### 1. Environment & Dataset Setup
+- **Dataset:** Ensure `Covid_Twitter_Data.mat` is located at `..\FakeNews_n_InfluentialNodesDetector-main\data\Covid_Twitter_Data.mat`.
+- **Python Environment:** Use the project virtual environment (`.\.venv\Scripts\python.exe`, Python 3.13) or create a new one and install dependencies:
+
+```powershell
+python -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 2. Run Unit Tests
+Verify the reference reproduction, hybrid pooling, entropy weighting, temporal GCN-GRU, 5-feature composite, and paired SIR simulation:
+
+```powershell
+& .\.venv\Scripts\python.exe -m unittest test_reference.py test_proposed.py -v
+```
+
+### 3. Run the Proposed Pipeline (Full & Smoke)
+- **Smoke test** (fast verification on a 400-message subset, outputs to `outputs\proposed_smoke\`):
+
+```powershell
+& .\.venv\Scripts\python.exe .\proposed_experiment.py --data-dir ..\FakeNews_n_InfluentialNodesDetector-main\data --smoke
+```
+
+- **Full experiment** (stratified 70/15/15 split, 1D-CNN + 4 baselines, Permutation SHAP, Entropy, 5-Feature Composite, Temporal GCN-GRU, and paired SIR diffusion; outputs to `outputs\proposed_full\`):
+
+```powershell
+& .\.venv\Scripts\python.exe .\proposed_experiment.py --data-dir ..\FakeNews_n_InfluentialNodesDetector-main\data
+```
+
+- **Regenerate summary figures & audit checks:**
+
+```powershell
+& .\.venv\Scripts\python.exe .\summarize_proposed.py .\outputs\proposed_full
+```
+
+### 4. Run the Base-Paper 5-Fold Reproduction
+Reproduce the original MATLAB 5-fold CV and undirected MST ranking (`outputs\full\` or `outputs\smoke\`):
+
+```powershell
+.\run_smoke.ps1
+.\run_full.ps1
+```
+
+### 5. Rebuild the Presentation Slides
+Regenerate `presentation.pptx` (18 slides) from the latest figures in `overleaf_paper\figures\`:
+
+```powershell
+& .\.venv\Scripts\python.exe .\build_presentation.py
+```
+
+### 6. Project Deliverables
+- **Results:** `outputs\proposed_full\` (`classification_metrics.csv`, `ranking_metrics.csv`, `sir_summary.csv`, `*.png`)
+- **Overleaf Paper:** `overleaf_paper\main.tex`, `overleaf_paper\references.bib`, `overleaf_paper\figures\`, and `overleaf_paper.zip`
+- **Presentation:** `presentation.pptx`
+
+---
 
 ## Full-data evaluation completeness review
 
